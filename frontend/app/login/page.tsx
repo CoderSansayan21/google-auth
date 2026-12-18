@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
+import { Alert, Avatar, Box, Card, CardContent, CircularProgress, Stack, Typography } from "@mui/material";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../context/auth-context";
 import { authenticateWithGoogle } from "../lib/api";
@@ -34,51 +35,77 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 py-12">
-      <section className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl sm:p-10">
-        <div className="mb-10 text-center">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white">
-            G
-          </div>
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-600">
-            Welcome back
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-            Sign in to continue
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-500">
-            Use your Google account to access the dashboard.
-          </p>
-        </div>
+    <Box
+      component="main"
+      sx={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        px: { xs: 2, sm: 3 },
+        py: { xs: 4, sm: 8 },
+        background:
+          "radial-gradient(circle at top left, rgba(37, 99, 235, 0.25), transparent 38%), #0f172a",
+      }}
+    >
+      <Card sx={{ width: "100%", maxWidth: 460 }}>
+        <CardContent sx={{ p: { xs: 3, sm: 5 }, "&:last-child": { pb: { xs: 3, sm: 5 } } }}>
+          <Stack spacing={3} sx={{ alignItems: "center", textAlign: "center" }}>
+            <Avatar
+              sx={{
+                width: 58,
+                height: 58,
+                bgcolor: "primary.main",
+                fontSize: "1.5rem",
+                fontWeight: 700,
+              }}
+            >
+              G
+            </Avatar>
+            <Box>
+              <Typography
+                variant="overline"
+                color="primary.main"
+                sx={{ fontWeight: 700, letterSpacing: "0.2em" }}
+              >
+                Welcome back
+              </Typography>
+              <Typography component="h1" variant="h4" sx={{ mt: 1 }}>
+                Sign in to continue
+              </Typography>
+              <Typography color="text.secondary" sx={{ mt: 1.5, lineHeight: 1.6 }}>
+                Use your Google account to access the dashboard.
+              </Typography>
+            </Box>
 
-        {!hasGoogleClientId ? (
-          <p className="rounded-xl bg-amber-50 p-4 text-center text-sm text-amber-800">
-            Add NEXT_PUBLIC_GOOGLE_CLIENT_ID to .env.local before signing in.
-          </p>
-        ) : (
-          <div className="flex min-h-12 justify-center">
-            {isLoading ? (
-              <p className="py-3 text-sm text-slate-500">Signing you in...</p>
+            {!hasGoogleClientId ? (
+              <Alert severity="warning" sx={{ width: "100%", textAlign: "left" }}>
+                Add NEXT_PUBLIC_GOOGLE_CLIENT_ID to .env.local before signing in.
+              </Alert>
             ) : (
-              <GoogleLogin
-                onSuccess={handleSuccess}
-                onError={() => setError("Google sign-in was cancelled or failed.")}
-              />
+              <Box sx={{ minHeight: 40, display: "flex", justifyContent: "center", alignItems: "center" }}>
+                {isLoading ? (
+                  <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+                    <CircularProgress size={20} />
+                    <Typography color="text.secondary">Signing you in...</Typography>
+                  </Stack>
+                ) : (
+                  <GoogleLogin
+                    onSuccess={handleSuccess}
+                    onError={() => setError("Google sign-in was cancelled or failed.")}
+                  />
+                )}
+              </Box>
             )}
-          </div>
-        )}
 
-        {error && (
-          <p className="mt-5 rounded-xl bg-red-50 p-4 text-center text-sm text-red-700">
-            {error}
-          </p>
-        )}
+            {error && <Alert severity="error" sx={{ width: "100%", textAlign: "left" }}>{error}</Alert>}
 
-        <p className="mt-8 text-center text-xs leading-5 text-slate-400">
-          Your profile is held in memory while the secure HTTP-only session cookie restores your
-          session after a refresh.
-        </p>
-      </section>
-    </main>
+            <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+              Your profile is held in memory while the secure HTTP-only session cookie restores your session after a refresh.
+            </Typography>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Box>
   );
 }

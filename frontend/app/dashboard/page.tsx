@@ -1,6 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  Alert,
+  AppBar,
+  Avatar,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CircularProgress,
+  Container,
+  Divider,
+  Stack,
+  Toolbar,
+  Typography,
+} from "@mui/material";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../context/auth-context";
 import { logoutFromApi } from "../lib/api";
@@ -58,73 +73,92 @@ export default function DashboardPage() {
 
   if (authLoading || isLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-        Loading your session...
-      </main>
+      <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", bgcolor: "secondary.main" }}>
+        <Stack spacing={2} sx={{ alignItems: "center" }}>
+          <CircularProgress sx={{ color: "primary.light" }} />
+          <Typography color="common.white">Loading your session...</Typography>
+        </Stack>
+      </Box>
     );
   }
 
   if (!user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-        Redirecting to sign in...
-      </main>
+      <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", bgcolor: "secondary.main" }}>
+        <Typography color="common.white">Redirecting to sign in...</Typography>
+      </Box>
     );
   }
 
-  return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10 text-slate-900">
-      <div className="mx-auto max-w-4xl">
-        <header className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-600">Dashboard</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your account</h1>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400"
-          >
-            Log out
-          </button>
-        </header>
+  const initials = user.name ? user.name.charAt(0).toUpperCase() : "G";
 
-        <section className="mt-10 rounded-3xl bg-white p-8 shadow-sm sm:p-10">
-          {isLoading ? (
-            <p className="text-slate-500">Loading your profile...</p>
-          ) : error ? (
-            <div>
-              <p className="text-red-700">{error}</p>
-              <button
-                type="button"
-                onClick={() => router.replace("/login")}
-                className="mt-5 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white"
+  return (
+    <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
+      <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
+        <Container maxWidth="lg">
+          <Toolbar disableGutters sx={{ justifyContent: "space-between", minHeight: { xs: 68, sm: 76 } }}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+              <Avatar sx={{ bgcolor: "primary.main", width: 38, height: 38, fontWeight: 700 }}>G</Avatar>
+              <Typography variant="h6" color="text.primary" sx={{ fontWeight: 700 }}>
+                Google OAuth
+              </Typography>
+            </Stack>
+            <Button variant="outlined" color="secondary" onClick={handleLogout}>
+              Log out
+            </Button>
+          </Toolbar>
+        </Container>
+      </AppBar>
+
+      <Container maxWidth="lg" sx={{ py: { xs: 4, sm: 7 } }}>
+        <Stack spacing={1} sx={{ mb: { xs: 4, sm: 5 } }}>
+          <Typography
+            variant="overline"
+            color="primary.main"
+            sx={{ fontWeight: 700, letterSpacing: "0.2em" }}
+          >
+            Dashboard
+          </Typography>
+          <Typography component="h1" variant="h3">
+            Your account
+          </Typography>
+          <Typography color="text.secondary">
+            Welcome back. Here is the profile connected to your Google account.
+          </Typography>
+        </Stack>
+
+        <Card sx={{ maxWidth: 760 }}>
+          <CardContent sx={{ p: { xs: 3, sm: 5 }, "&:last-child": { pb: { xs: 3, sm: 5 } } }}>
+            {error ? (
+              <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => router.replace("/login")}>Sign in</Button>}>
+                {error}
+              </Alert>
+            ) : (
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={3}
+                sx={{ alignItems: { xs: "flex-start", sm: "center" } }}
               >
-                Return to sign in
-              </button>
-            </div>
-          ) : user ? (
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-              {user.picture ? (
-                <img
-                  src={user.picture}
-                  alt={`${user.name}'s profile`}
-                  className="h-24 w-24 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-blue-100 text-3xl font-semibold text-blue-700">
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <div>
-                <h2 className="text-2xl font-semibold">{user.name || "Google user"}</h2>
-                <p className="mt-2 text-slate-500">{user.email}</p>
-                <p className="mt-5 text-sm text-emerald-700">You are signed in.</p>
-              </div>
-            </div>
-          ) : null}
-        </section>
-      </div>
-    </main>
+                <Avatar src={user.picture || undefined} alt={`${user.name}'s profile`} sx={{ width: 96, height: 96, bgcolor: "primary.light", fontSize: "2rem", color: "primary.dark" }}>
+                  {initials}
+                </Avatar>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="h4" component="h2">
+                    {user.name || "Google user"}
+                  </Typography>
+                  <Typography color="text.secondary" sx={{ mt: 1 }}>
+                    {user.email}
+                  </Typography>
+                  <Divider sx={{ my: 2.5 }} />
+                  <Typography variant="body2" color="success.main" sx={{ fontWeight: 600 }}>
+                    You are signed in.
+                  </Typography>
+                </Box>
+              </Stack>
+            )}
+          </CardContent>
+        </Card>
+      </Container>
+    </Box>
   );
 }
