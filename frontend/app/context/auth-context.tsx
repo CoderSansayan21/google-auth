@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { fetchCurrentUser } from "../lib/api";
 
 export type UserProfile = {
   id: string;
@@ -10,36 +18,68 @@ export type UserProfile = {
 };
 
 type AuthContextValue = {
-  accessToken: string | null;
   user: UserProfile | null;
   isAuthenticated: boolean;
-  login: (accessToken: string, user: UserProfile) => void;
+  isLoading: boolean;
+  login: (user: UserProfile) => void;
   logout: () => void;
+  refreshSession: () => Promise<UserProfile>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const login = useCallback((token: string, profile: UserProfile) => {
-    setAccessToken(token);
+  const [isLoading, setIsLoading] = useState(true);
+  const login = useCallback((profile: UserProfile) => {
     setUser(profile);
   }, []);
   const logout = useCallback(() => {
-    setAccessToken(null);
     setUser(null);
+  }, []);
+  const refreshSession = useCallback(async () => {
+    const profile = await fetchCurrentUser();
+    setUser(profile);
+    return profile;
+  }, []);
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function restoreSession() {
+      try {
+        const profile = await fetchCurrentUser();
+        if (isActive) {
+          setUser(profile);
+        }
+      } catch {
+        if (isActive) {
+          setUser(null);
+        }
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void restoreSession();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   const value = useMemo(
     () => ({
-      accessToken,
       user,
-      isAuthenticated: Boolean(accessToken),
+      isAuthenticated: Boolean(user),
+      isLoading,
       login,
       logout,
+      refreshSession,
     }),
-    [accessToken, login, logout, user],
+    [isLoading, login, logout, refreshSession, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

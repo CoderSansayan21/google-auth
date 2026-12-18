@@ -24,7 +24,7 @@ export default function LoginPage() {
 
     try {
       const result = await authenticateWithGoogle(response.credential);
-      login(result.accessToken, result.user);
+      login(result.user);
       router.push("/dashboard");
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Sign-in failed");
@@ -75,7 +75,8 @@ export default function LoginPage() {
         )}
 
         <p className="mt-8 text-center text-xs leading-5 text-slate-400">
-          Your session is kept in application memory and will end when this page is refreshed.
+          Your profile is held in memory while the secure HTTP-only session cookie restores your
+          session after a refresh.
         </p>
       </section>
     </main>

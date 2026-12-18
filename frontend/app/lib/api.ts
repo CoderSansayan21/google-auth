@@ -22,6 +22,7 @@ export async function authenticateWithGoogle(idToken: string) {
   const response = await fetch(`${apiUrl}/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify({ idToken }),
   });
 
@@ -29,15 +30,12 @@ export async function authenticateWithGoogle(idToken: string) {
     throw new Error(await getErrorMessage(response));
   }
 
-  return (await response.json()) as {
-    accessToken: string;
-    user: UserProfile;
-  };
+  return (await response.json()) as { user: UserProfile };
 }
 
-export async function fetchCurrentUser(accessToken: string) {
+export async function fetchCurrentUser() {
   const response = await fetch(`${apiUrl}/auth/me`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    credentials: "include",
   });
 
   if (!response.ok) {
@@ -45,4 +43,15 @@ export async function fetchCurrentUser(accessToken: string) {
   }
 
   return (await response.json()) as UserProfile;
+}
+
+export async function logoutFromApi() {
+  const response = await fetch(`${apiUrl}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response));
+  }
 }

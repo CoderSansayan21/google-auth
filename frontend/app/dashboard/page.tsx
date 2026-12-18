@@ -3,33 +3,32 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../context/auth-context";
-import { fetchCurrentUser } from "../lib/api";
+import { logoutFromApi } from "../lib/api";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { accessToken, user, login, logout } = useAuth();
+  const { user, isLoading: authLoading, refreshSession, logout } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!accessToken) {
-      router.replace("/login");
+    if (authLoading) {
       return;
     }
 
-    const token = accessToken;
     let isActive = true;
 
     async function loadProfile() {
       try {
-        const profile = await fetchCurrentUser(token);
+        await refreshSession();
         if (isActive) {
-          login(token, profile);
+          setError(null);
         }
       } catch (caughtError) {
         if (isActive) {
           setError(caughtError instanceof Error ? caughtError.message : "Could not load profile");
           logout();
+          router.replace("/login");
         }
       } finally {
         if (isActive) {
@@ -43,14 +42,29 @@ export default function DashboardPage() {
     return () => {
       isActive = false;
     };
-  }, [accessToken, login, logout, router]);
+  }, [authLoading, logout, refreshSession, router]);
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await logoutFromApi();
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : "Could not log out");
+      return;
+    }
+
     logout();
     router.replace("/login");
   }
 
-  if (!accessToken) {
+  if (authLoading || isLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        Loading your session...
+      </main>
+    );
+  }
+
+  if (!user) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
         Redirecting to sign in...

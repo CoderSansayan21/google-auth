@@ -10,6 +10,7 @@ import { User } from "../../users/users.service";
 export type AuthenticatedRequest = {
   headers: {
     authorization?: string;
+    cookie?: string;
   };
   user?: User;
 };
@@ -20,19 +21,45 @@ export class JwtAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const cookieToken = this.getCookie(request.headers.cookie, "access_token");
     const authorization = request.headers.authorization;
-
-    if (!authorization?.startsWith("Bearer ")) {
-      throw new UnauthorizedException("Bearer token is required");
-    }
-
-    const token = authorization.slice("Bearer ".length).trim();
+    const bearerToken = authorization?.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length).trim()
+      : undefined;
+    const token = cookieToken ?? bearerToken;
 
     if (!token) {
-      throw new UnauthorizedException("Bearer token is required");
+      throw new UnauthorizedException("Authentication token is required");
     }
 
     request.user = await this.authService.getUserFromAccessToken(token);
     return true;
+  }
+
+  private getCookie(cookieHeader: string | undefined, name: string) {
+    if (!cookieHeader) {
+      return undefined;
+    }
+
+    for (const cookie of cookieHeader.split(";")) {
+      const separatorIndex = cookie.indexOf("=");
+      if (separatorIndex === -1) {
+        continue;
+      }
+
+      const key = cookie.slice(0, separatorIndex).trim();
+      if (key !== name) {
+        continue;
+      }
+
+      const value = cookie.slice(separatorIndex + 1).trim();
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        return undefined;
+      }
+    }
+
+    return undefined;
   }
 }
