@@ -1,4 +1,5 @@
 import { NestFactory } from "@nestjs/core";
+import { ConfigService } from "@nestjs/config";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
@@ -9,7 +10,15 @@ async function bootstrap() {
     credentials: true,
   });
 
-  await app.listen(3001);
+  const configService = app.get(ConfigService);
+  const configuredPort = configService.get<string>("PORT");
+  const port = configuredPort ? Number(configuredPort) : 3001;
+
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new Error("PORT must be a positive integer");
+  }
+
+  await app.listen(port);
 }
 
 void bootstrap();
